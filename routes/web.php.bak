@@ -1,0 +1,39 @@
+<?php
+
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\DakwahController;
+use App\Http\Controllers\GeocodeController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\UstadzController;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
+
+Route::get('/', function () {
+    return view('welcome');
+});
+
+Route::get('/files/{path}', function ($path) {
+    abort_unless(Storage::disk('public')->exists($path), 404);
+
+    $fullPath = Storage::disk('public')->path($path);
+
+    return response()->file($fullPath, [
+        'Access-Control-Allow-Origin' => '*',
+        'Access-Control-Allow-Methods' => 'GET, OPTIONS',
+        'Access-Control-Allow-Headers' => '*',
+    ]);
+})->where('path', '.*');
+
+Route::prefix('/')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::resource('products', ProductController::class);
+        Route::resource('dakwah', DakwahController::class)->parameters(['dakwah' => 'id',]);
+        Route::resource('ustadz', UstadzController::class);
+});
+
+// routes/web.php
+Route::get('/admin/geocode', [GeocodeController::class, 'geocode'])
+  ->name('admin.geocode');
+Route::get('/admin/reverse-geocode', [GeocodeController::class, 'reverse'])->name('admin.reverse_geocode');
